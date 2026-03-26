@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人待办事项管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#FF6B6B',
+            secondary: '#4ECDC4',
+            accent: '#FFD166',
+            light: '#F7FFF7',
+            dark: '#292F36'
+          },
+          fontFamily: {
+            cute: ['Comic Sans MS', 'cursive']
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .pet-animation {
+        animation: bounce 2s infinite;
+      }
+      @keyframes bounce {
+        0%, 100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+      #parrot {
+        transition: transform 0.3s ease;
+      }
+      .calendar-day {
+        @apply w-12 h-12 flex items-center justify-center rounded-full transition-all duration-300;
+      }
+      .calendar-day-today {
+        @apply bg-primary text-white font-bold;
+      }
+      .calendar-day-event {
+        @apply bg-accent text-dark font-semibold;
+      }
+      .todo-item {
+        @apply flex items-center p-3 bg-white rounded-lg shadow-sm mb-2 transition-all duration-300;
+      }
+      .todo-item:hover {
+        @apply shadow-md;
+      }
+      .todo-item-completed {
+        @apply opacity-70;
+      }
+      .todo-item-completed .todo-text {
+        @apply line-through text-gray-500;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light min-h-screen font-cute text-dark">
+  <!-- 顶部导航栏 -->
+  <header class="bg-primary text-white shadow-md">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <h1 class="text-2xl font-bold flex items-center">
+        <i class="fa fa-calendar-check-o mr-2"></i> 我的待办事项
+      </h1>
+      <div class="flex items-center space-x-4">
+        <span id="user-info" class="text-sm hidden">
+          <i class="fa fa-user mr-1"></i> <span id="current-user"></span>
+        </span>
+        <button id="login-btn" class="bg-white text-primary px-4 py-1 rounded-full hover:bg-white/90 transition-colors text-sm">
+          登录
+        </button>
+        <button id="logout-btn" class="bg-white text-primary px-4 py-1 rounded-full hover:bg-white/90 transition-colors text-sm hidden">
+          登出
+        </button>
+        <button id="theme-toggle" class="p-2 rounded-full hover:bg-white/20">
+          <i class="fa fa-moon-o"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="container mx-auto px-4 py-6">
+    <!-- 欢迎区域 -->
+    <section class="mb-8">
+      <div class="flex flex-col md:flex-row items-center justify-between bg-white rounded-xl shadow-md p-6">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-3xl font-bold text-primary">你好，<span id="username">Riya</span>！</h2>
+            <button id="edit-username-btn" class="text-gray-500 hover:text-primary transition-colors">
+              <i class="fa fa-pencil"></i>
+            </button>
+          </div>
+          <p class="text-gray-600 mb-4">今天是 <span id="current-date" class="font-semibold"></span></p>
+          <div class="flex space-x-2">
+            <button id="add-todo-btn" class="bg-primary text-white px-4 py-2 rounded-full flex items-center hover:bg-primary/90 transition-colors">
+              <i class="fa fa-plus mr-2"></i> 添加待办
+            </button>
+            <button id="add-event-btn" class="bg-secondary text-white px-4 py-2 rounded-full flex items-center hover:bg-secondary/90 transition-colors">
+              <i class="fa fa-star mr-2"></i> 添加事件
+            </button>
+          </div>
+        </div>
+        <!-- 电子宠物区域 -->
+        <div class="mt-6 md:mt-0 flex flex-col items-center">
+          <div id="pet-container" class="w-32 h-32 bg-accent rounded-full flex items-center justify-center shadow-lg pet-animation">
+            <div id="pet-emoji" class="text-6xl transition-transform duration-300"></div>
+          </div>
+          <p id="pet-status" class="mt-2 font-semibold">开心</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 心情记录 -->
+    <section class="mb-8">
+      <div class="bg-white rounded-xl shadow-md p-6">
+        <h3 class="text-xl font-bold mb-4 flex items-center">
+          <i class="fa fa-smile-o text-accent mr-2"></i> 今日心情
+        </h3>
+        <div class="flex space-x-4">
+          <button class="mood-btn p-3 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-mood="happy">
+            <i class="fa fa-smile-o text-2xl text-yellow-400"></i>
+          </button>
+          <button class="mood-btn p-3 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-mood="neutral">
+            <i class="fa fa-meh-o text-2xl text-gray-400"></i>
+          </button>
+          <button class="mood-btn p-3 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-mood="sad">
+            <i class="fa fa-frown-o text-2xl text-blue-400"></i>
+          </button>
+          <button class="mood-btn p-3 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors" data-mood="angry">
+            <i class="fa fa-angry text-2xl text-red-400"></i>
+          </button>
+        </div>
+        <p id="mood-display" class="mt-4 text-center text-gray-600">点击上方图标记录今日心情</p>
+      </div>
+    </section>
+
+    <!-- 待办事项、倒数天数和日历 -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- 待办事项 -->
+      <section class="lg:col-span-2">
+        <div class="bg-white rounded-xl shadow-md p-6">
+          <h3 class="text-xl font-bold mb-4 flex items-center">
+            <i class="fa fa-list-ul text-primary mr-2"></i> 待办事项
+          </h3>
+          <div id="todo-list" class="space-y-2 max-h-96 overflow-y-auto">
+            <!-- 待办事项将通过 JavaScript 动态添加 -->
+          </div>
+        </div>
+
+        <!-- 倒数天数 -->
+        <section class="mt-6">
+          <div class="bg-white rounded-xl shadow-md p-4">
+            <h3 class="text-lg font-bold mb-3 flex items-center">
+              <i class="fa fa-clock-o text-primary mr-2"></i> 倒数天数
+            </h3>
+            <div class="flex items-center">
+              <!-- 蓝白色闹钟造型 -->
+              <div class="relative w-24 h-24 mr-4">
+                <!-- 闹钟主体 -->
+                <div class="absolute inset-0 bg-blue-100 rounded-full border-4 border-blue-300 flex items-center justify-center">
+                  <div id="countdown-clock" class="text-center">
+                    <div class="text-2xl font-bold text-blue-600" id="countdown-days">0</div>
+                    <div class="text-xs text-blue-600">天</div>
+                  </div>
+                </div>
+                <!-- 闹钟顶部 -->
+                <div class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/3 w-8 h-4 bg-blue-300 rounded-t-full"></div>
+                <!-- 闹钟铃铛 -->
+                <div class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 bg-blue-200 rounded-full border-2 border-blue-300"></div>
+              </div>
+              <!-- 事件选择 -->
+              <div class="flex-1">
+                <h4 class="font-semibold text-sm mb-1">选择倒数事件</h4>
+                <select id="countdown-event" class="w-full p-1 border rounded-md text-sm mb-1">
+                  <option value="">请选择事件</option>
+                  <!-- 事件将通过 JavaScript 动态添加 -->
+                </select>
+                <p id="countdown-event-name" class="text-gray-600 text-sm">暂无选择</p>
+                <p id="countdown-target-date" class="text-xs text-gray-500">目标日期：</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- 日历 -->
+      <section>
+        <div class="bg-white rounded-xl shadow-md p-6">
+          <h3 class="text-xl font-bold mb-4 flex items-center">
+            <i class="fa fa-calendar text-secondary mr-2"></i> 日历
+          </h3>
+          <div id="calendar" class="mb-4">
+            <!-- 日历将通过 JavaScript 动态生成 -->
+          </div>
+          <div id="calendar-events" class="mt-4">
+            <h4 class="font-semibold mb-2">近期事件</h4>
+            <ul id="event-list" class="space-y-1">
+              <!-- 事件将通过 JavaScript 动态添加 -->
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 短期计划 -->
+    <section class="mt-8">
+      <div class="bg-white rounded-xl shadow-md p-6">
+        <h3 class="text-xl font-bold mb-4 flex items-center">
+          <i class="fa fa-calendar-check-o text-primary mr-2"></i> 短期计划
+        </h3>
+        <div class="mb-4">
+          <input type="text" id="plan-name" placeholder="计划名称（如：考研复习）" class="w-full p-2 border rounded-md mb-2">
+          <textarea id="plan-details" placeholder="计划详情（如：每天学习8小时，分科目复习）" class="w-full p-2 border rounded-md mb-2" rows="3"></textarea>
+          <button id="add-plan-btn" class="w-full bg-primary text-white font-semibold p-2 rounded-md hover:bg-primary/90 transition-colors">
+            添加计划
+          </button>
+        </div>
+        <div id="plan-list" class="space-y-2 max-h-64 overflow-y-auto">
+          <!-- 计划将通过 JavaScript 动态添加 -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部信息 -->
+  <footer class="bg-dark text-white py-4 mt-8">
+    <div class="container mx-auto px-4 text-center">
+      <p>© 2026 个人待办事项管理 | 设计与开发</p>
+    </div>
+  </footer>
+
+  <!-- 模态框 -->
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl p-6 max-w-md w-full">
+      <h3 id="modal-title" class="text-xl font-bold mb-4"></h3>
+      <div id="modal-content"></div>
+      <div class="flex justify-end space-x-2 mt-4">
+        <button id="modal-cancel" class="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300 transition-colors">
+          取消
+        </button>
+        <button id="modal-confirm" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors">
+          确认
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 登录模态框 -->
+  <div id="login-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl p-6 max-w-md w-full">
+      <h3 class="text-xl font-bold mb-4">登录</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">手机号</label>
+          <input type="tel" id="phone-input" class="w-full p-2 border rounded-md" placeholder="请输入手机号">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">验证码</label>
+          <div class="flex space-x-2">
+            <input type="text" id="code-input" class="flex-1 p-2 border rounded-md" placeholder="请输入验证码">
+            <button id="send-code-btn" class="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90 whitespace-nowrap">
+              发送验证码
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 mt-4">
+        <button id="login-cancel" class="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300 transition-colors">
+          取消
+        </button>
+        <button id="login-confirm" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 transition-colors">
+          登录
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 数据存储
+    let currentUser = localStorage.getItem('currentUser') || null;
+    let todos = [];
+    let events = [];
+    let plans = [];
+    let mood = '';
+    let username = 'Riya';
+    let selectedCountdownEvent = '';
+    
+    // 日历当前显示的月份和年份
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+    
+    // 加载用户数据
+    function loadUserData() {
+      const storageKeyPrefix = currentUser ? `${currentUser}_` : '';
+      todos = JSON.parse(localStorage.getItem(`${storageKeyPrefix}todos`)) || [];
+      events = JSON.parse(localStorage.getItem(`${storageKeyPrefix}events`)) || [];
+      plans = JSON.parse(localStorage.getItem(`${storageKeyPrefix}plans`)) || [];
+      mood = localStorage.getItem(`${storageKeyPrefix}mood`) || '';
+      username = localStorage.getItem(`${storageKeyPrefix}username`) || 'Riya';
+      selectedCountdownEvent = localStorage.getItem(`${storageKeyPrefix}selectedCountdownEvent`) || '';
+    }
+    
+    // 保存用户数据
+    function saveUserData() {
+      const storageKeyPrefix = currentUser ? `${currentUser}_` : '';
+      localStorage.setItem(`${storageKeyPrefix}todos`, JSON.stringify(todos));
+      localStorage.setItem(`${storageKeyPrefix}events`, JSON.stringify(events));
+      localStorage.setItem(`${storageKeyPrefix}plans`, JSON.stringify(plans));
+      localStorage.setItem(`${storageKeyPrefix}mood`, mood);
+      localStorage.setItem(`${storageKeyPrefix}username`, username);
+      localStorage.setItem(`${storageKeyPrefix}selectedCountdownEvent`, selectedCountdownEvent);
+    }
+
+    // DOM 元素
+    const currentDateEl = document.getElementById('current-date');
+    const usernameEl = document.getElementById('username');
+    const userInfoEl = document.getElementById('user-info');
+    const currentUserEl = document.getElementById('current-user');
+    const loginBtnEl = document.getElementById('login-btn');
+    const logoutBtnEl = document.getElementById('logout-btn');
+    const todoListEl = document.getElementById('todo-list');
+    const eventListEl = document.getElementById('event-list');
+    const planListEl = document.getElementById('plan-list');
+    const calendarEl = document.getElementById('calendar');
+    const petEmojiEl = document.getElementById('pet-emoji');
+    const petStatusEl = document.getElementById('pet-status');
+    const moodDisplayEl = document.getElementById('mood-display');
+    const countdownEventEl = document.getElementById('countdown-event');
+    const countdownDaysEl = document.getElementById('countdown-days');
+    const countdownEventNameEl = document.getElementById('countdown-event-name');
+    const countdownTargetDateEl = document.getElementById('countdown-target-date');
+    const modalEl = document.getElementById('modal');
+    const modalTitleEl = document.getElementById('modal-title');
+    const modalContentEl = document.getElementById('modal-content');
+    const modalCancelEl = document.getElementById('modal-cancel');
+    const modalConfirmEl = document.getElementById('modal-confirm');
+    const loginModalEl = document.getElementById('login-modal');
+    const phoneInputEl = document.getElementById('phone-input');
+    const codeInputEl = document.getElementById('code-input');
+    const sendCodeBtnEl = document.getElementById('send-code-btn');
+    const loginCancelEl = document.getElementById('login-cancel');
+    const loginConfirmEl = document.getElementById('login-confirm');
+
+    // 初始化
+    function init() {
+      updateCurrentDate();
+      loadUserData();
+      updateLoginStatus();
+      updateUsername();
+      renderTodos();
+      renderCalendar();
+      renderEvents();
+      renderPlans();
+      updateCountdown();
+      updatePetStatus();
+      updateMoodDisplay();
+      setupEventListeners();
+    }
+
+    // 更新登录状态
+    function updateLoginStatus() {
+      if (currentUser) {
+        userInfoEl.classList.remove('hidden');
+        currentUserEl.textContent = currentUser;
+        loginBtnEl.classList.add('hidden');
+        logoutBtnEl.classList.remove('hidden');
+      } else {
+        userInfoEl.classList.add('hidden');
+        loginBtnEl.classList.remove('hidden');
+        logoutBtnEl.classList.add('hidden');
+      }
+    }
+
+    // 更新用户名
+    function updateUsername() {
+      usernameEl.textContent = username;
+    }
+
+    // 更新当前日期
+    function updateCurrentDate() {
+      const now = new Date();
+      const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+      currentDateEl.textContent = now.toLocaleDateString('zh-CN', options);
+    }
+
+    // 计算两个日期之间的天数差
+    function getDaysDifference(targetDate) {
+      const now = new Date();
+      const target = new Date(targetDate);
+      const diffTime = target - now;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return Math.max(0, diffDays);
+    }
+
+    // 更新倒数天数
+    function updateCountdown() {
+      // 渲染事件选择器
+      renderCountdownEvents();
+      
+      // 如果有选中的事件，更新倒数
+      if (selectedCountdownEvent) {
+        const event = events.find(e => e.title === selectedCountdownEvent);
+        if (event) {
+          const days = getDaysDifference(event.date);
+          countdownDaysEl.textContent = days;
+          countdownEventNameEl.textContent = event.title;
+          countdownTargetDateEl.textContent = `目标日期：${event.date}`;
+        }
+      }
+    }
+
+    // 渲染倒数事件选择器
+    function renderCountdownEvents() {
+      countdownEventEl.innerHTML = '<option value="">请选择事件</option>';
+      
+      // 只显示未来的事件
+      const now = new Date();
+      const futureEvents = events.filter(event => new Date(event.date) >= now);
+      
+      futureEvents.forEach(event => {
+        const option = document.createElement('option');
+        option.value = event.title;
+        option.textContent = `${event.title} (${event.date})`;
+        if (event.title === selectedCountdownEvent) {
+          option.selected = true;
+        }
+        countdownEventEl.appendChild(option);
+      });
+    }
+
+    // 渲染待办事项
+    function renderTodos() {
+      todoListEl.innerHTML = '';
+      if (todos.length === 0) {
+        todoListEl.innerHTML = '<p class="text-gray-500 text-center py-4">暂无待办事项</p>';
+        return;
+      }
+      todos.forEach((todo, index) => {
+        const todoItem = document.createElement('div');
+        todoItem.className = `todo-item ${todo.completed ? 'todo-item-completed' : ''}`;
+        todoItem.innerHTML = `
+          <input type="checkbox" class="todo-checkbox mr-3" ${todo.completed ? 'checked' : ''} data-index="${index}">
+          <span class="todo-text flex-1">${todo.text}</span>
+          <button class="delete-todo-btn text-gray-400 hover:text-red-500" data-index="${index}">
+            <i class="fa fa-trash"></i>
+          </button>
+        `;
+        todoListEl.appendChild(todoItem);
+      });
+    }
+
+    // 渲染日历
+    function renderCalendar() {
+      const now = new Date();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+
+      calendarEl.innerHTML = `
+        <div class="flex justify-between items-center mb-4">
+          <button id="prev-month" class="p-2 rounded-full hover:bg-gray-100">
+            <i class="fa fa-chevron-left"></i>
+          </button>
+          <h4 class="font-bold">${currentYear}年${currentMonth + 1}月</h4>
+          <button id="next-month" class="p-2 rounded-full hover:bg-gray-100">
+            <i class="fa fa-chevron-right"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-7 gap-1 mb-2">
+          <div class="text-center font-semibold text-gray-500">日</div>
+          <div class="text-center font-semibold text-gray-500">一</div>
+          <div class="text-center font-semibold text-gray-500">二</div>
+          <div class="text-center font-semibold text-gray-500">三</div>
+          <div class="text-center font-semibold text-gray-500">四</div>
+          <div class="text-center font-semibold text-gray-500">五</div>
+          <div class="text-center font-semibold text-gray-500">六</div>
+        </div>
+        <div class="grid grid-cols-7 gap-1">
+          ${Array(firstDay).fill('').map(() => '<div class="calendar-day"></div>').join('')}
+          ${Array.from({ length: daysInMonth }, (_, i) => {
+            const day = i + 1;
+            const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const isToday = day === now.getDate() && currentMonth === now.getMonth() && currentYear === now.getFullYear();
+            const hasEvent = events.some(event => event.date === dateStr);
+            let className = 'calendar-day';
+            if (isToday) className += ' calendar-day-today';
+            else if (hasEvent) className += ' calendar-day-event';
+            return `<div class="${className}" data-date="${dateStr}">${day}</div>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // 渲染事件
+    function renderEvents() {
+      eventListEl.innerHTML = '';
+      const now = new Date();
+      const upcomingEvents = events
+        .filter(event => new Date(event.date) >= now)
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(0, 5);
+      
+      if (upcomingEvents.length === 0) {
+        eventListEl.innerHTML = '<li class="text-gray-500">暂无近期事件</li>';
+        return;
+      }
+      
+      upcomingEvents.forEach(event => {
+        // 找到事件在原始数组中的索引
+        const eventIndex = events.findIndex(e => e.title === event.title && e.date === event.date);
+        const eventItem = document.createElement('li');
+        eventItem.className = 'flex items-center text-sm';
+        eventItem.innerHTML = `
+          <i class="fa fa-star text-accent mr-2"></i>
+          <span class="flex-1">${event.title}</span>
+          <span class="text-gray-500 mr-2">${event.date}</span>
+          <button class="delete-event-btn text-gray-400 hover:text-red-500" data-index="${eventIndex}">
+            <i class="fa fa-trash"></i>
+          </button>
+        `;
+        eventListEl.appendChild(eventItem);
+      });
+    }
+
+
+
+    // 渲染短期计划
+    function renderPlans() {
+      planListEl.innerHTML = '';
+      if (plans.length === 0) {
+        planListEl.innerHTML = '<p class="text-gray-500 text-center py-4">暂无短期计划</p>';
+        return;
+      }
+      plans.forEach((plan, index) => {
+        const planItem = document.createElement('div');
+        planItem.className = 'p-3 bg-gray-50 rounded-lg mb-2';
+        planItem.innerHTML = `
+          <div class="flex justify-between items-start">
+            <h4 class="font-semibold text-primary">${plan.name}</h4>
+            <div>
+              <button class="split-plan-btn text-secondary hover:text-secondary/80 mr-2" data-index="${index}">
+                <i class="fa fa-list"></i>
+              </button>
+              <button class="delete-plan-btn text-gray-400 hover:text-red-500" data-index="${index}">
+                <i class="fa fa-trash"></i>
+              </button>
+            </div>
+          </div>
+          <p class="text-sm text-gray-600 mt-1">${plan.details}</p>
+          <p class="text-xs text-gray-500 mt-2">创建时间：${plan.createdAt}</p>
+        `;
+        planListEl.appendChild(planItem);
+      });
+    }
+
+    // 更新宠物状态
+    function updatePetStatus() {
+      const completedTodos = todos.filter(todo => todo.completed).length;
+      const totalTodos = todos.length;
+      let status, emoji;
+      
+      if (totalTodos === 0) {
+        status = '无聊';
+        emoji = '😴';
+      } else if (completedTodos === totalTodos) {
+        status = '超开心';
+        emoji = '🤩';
+      } else if (completedTodos / totalTodos > 0.5) {
+        status = '开心';
+        emoji = '😊';
+      } else {
+        status = '加油';
+        emoji = '💪';
+      }
+      
+      petStatusEl.textContent = status;
+      petEmojiEl.textContent = emoji;
+      
+      // 根据状态添加不同的动画效果
+      if (status === '超开心') {
+        petEmojiEl.style.transform = 'scale(1.2)';
+      } else if (status === '无聊') {
+        petEmojiEl.style.transform = 'scale(0.9)';
+      } else {
+        petEmojiEl.style.transform = 'scale(1)';
+      }
+    }
+
+    // 更新心情显示
+    function updateMoodDisplay() {
+      if (!mood) {
+        moodDisplayEl.textContent = '点击上方图标记录今日心情';
+        return;
+      }
+      
+      const moodMap = {
+        happy: '开心 😊',
+        neutral: '一般 😐',
+        sad: '难过 😢',
+        angry: '生气 😠'
+      };
+      
+      moodDisplayEl.textContent = `今日心情：${moodMap[mood]}`;
+    }
+
+    // 设置事件监听器
+    function setupEventListeners() {
+      // 添加待办事项
+      document.getElementById('add-todo-btn').addEventListener('click', () => {
+        modalTitleEl.textContent = '添加待办事项';
+        modalContentEl.innerHTML = '<input type="text" id="todo-input" class="w-full p-2 border rounded-md" placeholder="请输入待办事项">';
+        modalEl.classList.remove('hidden');
+        
+        modalConfirmEl.onclick = () => {
+          const todoText = document.getElementById('todo-input').value.trim();
+          if (todoText) {
+            todos.push({ text: todoText, completed: false });
+            saveUserData();
+            renderTodos();
+            updatePetStatus();
+            modalEl.classList.add('hidden');
+          }
+        };
+      });
+
+      // 添加事件
+      document.getElementById('add-event-btn').addEventListener('click', () => {
+        modalTitleEl.textContent = '添加重要事件';
+        modalContentEl.innerHTML = `
+          <input type="text" id="event-title" class="w-full p-2 border rounded-md mb-2" placeholder="事件名称">
+          <input type="date" id="event-date" class="w-full p-2 border rounded-md">
+        `;
+        modalEl.classList.remove('hidden');
+        
+        modalConfirmEl.onclick = () => {
+          const eventTitle = document.getElementById('event-title').value.trim();
+          const eventDate = document.getElementById('event-date').value;
+          if (eventTitle && eventDate) {
+            events.push({ title: eventTitle, date: eventDate });
+            saveUserData();
+            renderCalendar();
+            renderEvents();
+            updateCountdown();
+            modalEl.classList.add('hidden');
+          }
+        };
+      });
+
+      // 取消模态框
+      modalCancelEl.addEventListener('click', () => {
+        modalEl.classList.add('hidden');
+      });
+
+      // 待办事项复选框
+      todoListEl.addEventListener('change', (e) => {
+        if (e.target.classList.contains('todo-checkbox')) {
+          const index = parseInt(e.target.dataset.index);
+          todos[index].completed = e.target.checked;
+          saveUserData();
+          renderTodos();
+          updatePetStatus();
+        }
+      });
+
+      // 删除待办事项
+      todoListEl.addEventListener('click', (e) => {
+        if (e.target.closest('.delete-todo-btn')) {
+          const index = parseInt(e.target.closest('.delete-todo-btn').dataset.index);
+          todos.splice(index, 1);
+          saveUserData();
+          renderTodos();
+          updatePetStatus();
+        }
+      });
+
+      // 选择倒数事件
+      countdownEventEl.addEventListener('change', () => {
+        selectedCountdownEvent = countdownEventEl.value;
+        saveUserData();
+        updateCountdown();
+      });
+
+      // 记录心情
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          mood = btn.dataset.mood;
+          saveUserData();
+          updateMoodDisplay();
+        });
+      });
+
+      // 添加计划
+      document.getElementById('add-plan-btn').addEventListener('click', () => {
+        const planName = document.getElementById('plan-name').value.trim();
+        const planDetails = document.getElementById('plan-details').value.trim();
+        if (planName && planDetails) {
+          const now = new Date();
+          const createdAt = now.toLocaleString('zh-CN');
+          plans.push({ name: planName, details: planDetails, createdAt });
+          saveUserData();
+          renderPlans();
+          document.getElementById('plan-name').value = '';
+          document.getElementById('plan-details').value = '';
+        }
+      });
+
+      // 拆分计划
+      planListEl.addEventListener('click', (e) => {
+        if (e.target.closest('.split-plan-btn')) {
+          const index = parseInt(e.target.closest('.split-plan-btn').dataset.index);
+          const plan = plans[index];
+          
+          // 简单的计划拆分逻辑，实际应用中可以更复杂
+          const tasks = plan.details.split('，').filter(task => task.trim());
+          
+          // 将拆分的任务添加为待办事项
+          tasks.forEach(task => {
+            todos.push({ text: `${plan.name}: ${task}`, completed: false });
+          });
+          
+          saveUserData();
+          renderTodos();
+          updatePetStatus();
+          
+          // 模拟搜索考试信息并添加到事件列表
+          if (plan.name.includes('考研')) {
+            const examDate = new Date();
+            examDate.setMonth(examDate.getMonth() + 3); // 假设3个月后考试
+            const examDateStr = examDate.toISOString().split('T')[0];
+            
+            events.push({ title: '研究生入学考试', date: examDateStr });
+            saveUserData();
+            renderEvents();
+            renderCalendar();
+            updateCountdown();
+          }
+          
+          alert(`已将计划 "${plan.name}" 拆分为 ${tasks.length} 个待办事项`);
+        }
+      });
+
+      // 删除计划
+      planListEl.addEventListener('click', (e) => {
+        if (e.target.closest('.delete-plan-btn')) {
+          const index = parseInt(e.target.closest('.delete-plan-btn').dataset.index);
+          plans.splice(index, 1);
+          saveUserData();
+          renderPlans();
+        }
+      });
+
+      // 编辑用户名
+      document.getElementById('edit-username-btn').addEventListener('click', () => {
+        modalTitleEl.textContent = '修改姓名';
+        modalContentEl.innerHTML = '<input type="text" id="new-username" class="w-full p-2 border rounded-md" placeholder="请输入新姓名" value="' + username + '">';
+        modalEl.classList.remove('hidden');
+        
+        modalConfirmEl.onclick = () => {
+          const newUsername = document.getElementById('new-username').value.trim();
+          if (newUsername) {
+            username = newUsername;
+            saveUserData();
+            updateUsername();
+            modalEl.classList.add('hidden');
+          }
+        };
+      });
+
+      // 登录按钮
+      loginBtnEl.addEventListener('click', () => {
+        loginModalEl.classList.remove('hidden');
+      });
+
+      // 发送验证码
+      sendCodeBtnEl.addEventListener('click', () => {
+        const phone = phoneInputEl.value.trim();
+        if (phone && /^1[3-9]\d{9}$/.test(phone)) {
+          // 模拟发送验证码
+          let countdown = 60;
+          sendCodeBtnEl.disabled = true;
+          sendCodeBtnEl.textContent = `${countdown}秒后重试`;
+          
+          const timer = setInterval(() => {
+            countdown--;
+            sendCodeBtnEl.textContent = `${countdown}秒后重试`;
+            if (countdown <= 0) {
+              clearInterval(timer);
+              sendCodeBtnEl.disabled = false;
+              sendCodeBtnEl.textContent = '发送验证码';
+            }
+          }, 1000);
+          
+          alert('验证码已发送（模拟）');
+        } else {
+          alert('请输入正确的手机号');
+        }
+      });
+
+      // 登录确认
+      loginConfirmEl.addEventListener('click', () => {
+        const phone = phoneInputEl.value.trim();
+        const code = codeInputEl.value.trim();
+        
+        if (phone && /^1[3-9]\d{9}$/.test(phone) && code) {
+          // 模拟登录成功
+          currentUser = phone;
+          localStorage.setItem('currentUser', currentUser);
+          loadUserData();
+          updateLoginStatus();
+          updateUsername();
+          renderTodos();
+          renderCalendar();
+          renderEvents();
+          renderPlans();
+          updateCountdown();
+          updatePetStatus();
+          updateMoodDisplay();
+          
+          loginModalEl.classList.add('hidden');
+          phoneInputEl.value = '';
+          codeInputEl.value = '';
+          alert('登录成功！');
+        } else {
+          alert('请输入正确的手机号和验证码');
+        }
+      });
+
+      // 登录取消
+      loginCancelEl.addEventListener('click', () => {
+        loginModalEl.classList.add('hidden');
+        phoneInputEl.value = '';
+        codeInputEl.value = '';
+      });
+
+      // 登出按钮
+      logoutBtnEl.addEventListener('click', () => {
+        if (confirm('确定要登出吗？')) {
+          localStorage.removeItem('currentUser');
+          currentUser = null;
+          loadUserData();
+          updateLoginStatus();
+          updateUsername();
+          renderTodos();
+          renderCalendar();
+          renderEvents();
+          renderPlans();
+          updateCountdown();
+          updatePetStatus();
+          updateMoodDisplay();
+          alert('已登出！');
+        }
+      });
+
+      // 删除事件
+      eventListEl.addEventListener('click', (e) => {
+        if (e.target.closest('.delete-event-btn')) {
+          const index = parseInt(e.target.closest('.delete-event-btn').dataset.index);
+          events.splice(index, 1);
+          saveUserData();
+          renderEvents();
+          renderCalendar();
+          updateCountdown();
+        }
+      });
+
+      // 主题切换
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        document.body.classList.toggle('bg-dark');
+        document.body.classList.toggle('text-white');
+        document.body.classList.toggle('bg-light');
+        document.body.classList.toggle('text-dark');
+      });
+
+      // 日历月份切换
+      calendarEl.addEventListener('click', (e) => {
+        if (e.target.closest('#prev-month')) {
+          // 上一月
+          currentMonth--;
+          if (currentMonth < 0) {
+            currentMonth = 11;
+            currentYear--;
+          }
+          renderCalendar();
+        }
+        if (e.target.closest('#next-month')) {
+          // 下一月
+          currentMonth++;
+          if (currentMonth > 11) {
+            currentMonth = 0;
+            currentYear++;
+          }
+          renderCalendar();
+        }
+      });
+    }
+
+    // 初始化应用
+    init();
+  </script>
+</body>
+</html>
